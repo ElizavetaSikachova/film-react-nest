@@ -1,7 +1,4 @@
-import { ConfigModule } from '@nestjs/config';
-
 export const configProvider = {
-  imports: [ConfigModule.forRoot()],
   provide: 'CONFIG',
   useValue: <AppConfig>{
     database: {

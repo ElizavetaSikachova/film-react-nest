@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Schema as MongooseSchema } from 'mongoose';
 
 export type FilmDocument = Film & Document;
 
@@ -16,34 +16,34 @@ export interface ScheduleItem {
 @Schema({ collection: 'films' })
 export class Film {
   @Prop({ required: true })
-  id: string;
+  id?: string;
 
   @Prop()
-  rating: number;
+  rating?: number;
 
   @Prop()
-  director: string;
+  director?: string;
 
   @Prop({ type: [String] })
-  tags: string[];
+  tags?: string[];
 
   @Prop()
-  title: string;
+  title?: string;
 
   @Prop()
-  about: string;
+  about?: string;
 
   @Prop()
-  description: string;
+  description?: string;
 
   @Prop()
-  image: string;
+  image?: string;
 
   @Prop()
-  cover: string;
+  cover?: string;
 
-  @Prop({ type: [Object], default: [] })
-  schedule: ScheduleItem[];
+  @Prop({ type: [MongooseSchema.Types.Mixed], default: [] })
+  schedule?: ScheduleItem[];
 }
 
 export const FilmSchema = SchemaFactory.createForClass(Film);
