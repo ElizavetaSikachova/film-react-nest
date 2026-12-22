@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Film } from './entities/film.entity';
@@ -21,6 +21,13 @@ export class FilmsRepository {
   }
 
   async findSchedule(filmId: string): Promise<ScheduleDto[]> {
+    const film = await this.filmRepository.findOne({
+      where: { id: filmId },
+    });
+    if (!film) {
+      throw new NotFoundException(`Фильм ${filmId} не найден`);
+    }
+
     const schedules = await this.scheduleRepository.find({
       where: { filmId },
     });
@@ -44,18 +51,13 @@ export class FilmsRepository {
     const session = await this.findSession(filmId, sessionId);
     if (!session) return false;
 
-    const alreadyTaken = this.parseTaken(session.taken);
+    const alreadyTaken = session.taken ?? [];
     const conflict = seats.some((seat) => alreadyTaken.includes(seat));
     if (conflict) return false;
 
-    const updatedTaken = [...alreadyTaken, ...seats].join(',');
+    const updatedTaken = [...alreadyTaken, ...seats];
     await this.scheduleRepository.update(sessionId, { taken: updatedTaken });
     return true;
-  }
-
-  private parseTaken(taken: string | null | undefined): string[] {
-    if (!taken) return [];
-    return taken.split(',').filter(Boolean);
   }
 
   private toFilmDto(film: Film): FilmDto {
@@ -63,12 +65,7 @@ export class FilmsRepository {
       id: film.id,
       rating: film.rating,
       director: film.director,
-      tags: film.tags
-        ? film.tags
-            .split(',')
-            .map((t) => t.trim())
-            .filter(Boolean)
-        : [],
+      tags: film.tags ?? [],
       title: film.title,
       about: film.about,
       description: film.description,
@@ -85,7 +82,7 @@ export class FilmsRepository {
       rows: item.rows,
       seats: item.seats,
       price: item.price,
-      taken: this.parseTaken(item.taken),
+      taken: item.taken ?? [],
     };
   }
 }
