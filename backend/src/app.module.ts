@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 
@@ -10,7 +10,8 @@ import { FilmsService } from './films/films.service';
 import { OrderController } from './order/order.controller';
 import { OrderService } from './order/order.service';
 import { FilmsRepository } from './repository/films.repository';
-import { FilmSchema } from './repository/schemas/film.schema';
+import { Film } from './repository/entities/film.entity';
+import { Schedule } from './repository/entities/schedule.entity';
 
 @Module({
   imports: [
@@ -18,13 +19,16 @@ import { FilmSchema } from './repository/schemas/film.schema';
       isGlobal: true,
       cache: true,
     }),
-    MongooseModule.forRootAsync({
+    TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        uri: configService.get<string>('DATABASE_URL'),
+        type: 'postgres',
+        url: configService.get<string>('DATABASE_URL'),
+        entities: [Film, Schedule],
+        synchronize: false,
       }),
     }),
-    MongooseModule.forFeature([{ name: 'Film', schema: FilmSchema }]),
+    TypeOrmModule.forFeature([Film, Schedule]),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public', 'content', 'afisha'),
       serveRoot: '/content/afisha',
