@@ -21,12 +21,22 @@ import { Schedule } from './repository/entities/schedule.entity';
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
-        url: configService.get<string>('DATABASE_URL'),
-        entities: [Film, Schedule],
-        synchronize: false,
-      }),
+      useFactory: (configService: ConfigService) => {
+        const host = configService.get<string>('DB_HOST') || 'localhost';
+        const port = configService.get<string>('DB_PORT') || '5432';
+        const username = configService.get<string>('DB_USERNAME') || 'postgres';
+        const password = configService.get<string>('DB_PASSWORD') || 'postgres';
+        const database = configService.get<string>('DB_NAME') || 'film';
+
+        const url = `postgresql://${username}:${password}@${host}:${port}/${database}`;
+
+        return {
+          type: 'postgres',
+          url,
+          entities: [Film, Schedule],
+          synchronize: false,
+        };
+      },
     }),
     TypeOrmModule.forFeature([Film, Schedule]),
     ServeStaticModule.forRoot({
