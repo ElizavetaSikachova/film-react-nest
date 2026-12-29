@@ -37,7 +37,7 @@ services:
 
   # Backend NestJS application
   backend:
-    image: ghcr.io/elizavatasikachova/film-react-nest/backend:latest
+    image: ghcr.io/elizavetasikachova/film-react-nest/backend:latest
     container_name: film_backend
     environment:
       DB_HOST: postgres
@@ -60,7 +60,7 @@ services:
 
   # Frontend with Nginx
   frontend:
-    image: ghcr.io/elizavatasikachova/film-react-nest/frontend:latest
+    image: ghcr.io/elizavetasikachova/film-react-nest/frontend:latest
     container_name: film_frontend
     ports:
       - "80:80"
