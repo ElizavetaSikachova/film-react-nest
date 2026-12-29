@@ -1,0 +1,79 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: film_postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-film}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - film-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # pgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: film_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@admin.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+    ports:
+      - "8080:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - film-network
+    depends_on:
+      - postgres
+
+  # Backend NestJS application
+  backend:
+    image: ghcr.io/elizavatasikachova/film-react-nest/backend:latest
+    container_name: film_backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-film}
+      DB_SYNCHRONIZE: 'false'
+      NODE_ENV: production
+      LOGGER_TYPE: json
+      PORT: 3000
+    volumes:
+      - ./backend/public/content:/app/public/content
+    networks:
+      - film-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Frontend with Nginx
+  frontend:
+    image: ghcr.io/elizavatasikachova/film-react-nest/frontend:latest
+    container_name: film_frontend
+    ports:
+      - "80:80"
+    networks:
+      - film-network
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  film-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  pgadmin_data:
